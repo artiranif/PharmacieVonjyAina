@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ pharmacy.name }}{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('pharmacies.list_pharmacies') }}" class="btn btn-outline-secondary btn-sm rounded-pill mb-4">
+  <i class="bi bi-arrow-left me-1"></i>Retour
+</a>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-5">
+    <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
+      <h3 class="fw-bold mb-3"><i class="bi bi-hospital text-primary me-2"></i>{{ pharmacy.name }}</h3>
+      <ul class="list-unstyled text-muted">
+        <li class="mb-2"><i class="bi bi-geo-alt-fill text-danger me-2"></i>{{ pharmacy.address }}</li>
+        {% if pharmacy.phone %}
+        <li class="mb-2"><i class="bi bi-telephone-fill text-primary me-2"></i>{{ pharmacy.phone }}</li>
+        {% endif %}
+        {% if pharmacy.opening_hours %}
+        <li class="mb-2"><i class="bi bi-clock-fill text-success me-2"></i>{{ pharmacy.opening_hours }}</li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div id="detail-map" class="rounded-4 shadow" style="height:260px;"></div>
+  </div>
+</div>
+
+<!-- Stock table -->
+<h5 class="fw-bold mb-3"><i class="bi bi-box-seam text-primary me-2"></i>Médicaments disponibles</h5>
+<div class="table-responsive">
+  <table class="table table-hover align-middle rounded-4 overflow-hidden shadow-sm">
+    <thead class="table-primary">
+      <tr>
+        <th>Médicament</th>
+        <th>Catégorie</th>
+        <th>Prix (Ar)</th>
+        <th>Quantité</th>
+        <th>Disponibilité</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in stock %}
+      <tr>
+        <td>
+          <a href="{{ url_for('medications.detail', medication_id=item.medication.id) }}"
+             class="fw-semibold text-decoration-none">{{ item.medication.name }}</a>
+          {% if item.medication.requires_prescription %}
+          <span class="badge bg-warning text-dark ms-1">Ordonnance</span>
+          {% endif %}
+        </td>
+        <td><span class="badge bg-secondary">{{ item.medication.category or '—' }}</span></td>
+        <td>{{ item.price | int | string }} Ar</td>
+        <td>{{ item.quantity }}</td>
+        <td>
+          {% if item.in_stock %}
+          <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>En stock</span>
+          {% else %}
+          <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>Rupture</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="text-center text-muted py-4">Aucun médicament enregistré.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const map = L.map("detail-map").setView([{{ pharmacy.latitude }}, {{ pharmacy.longitude }}], 15);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; OpenStreetMap', maxZoom: 19
+  }).addTo(map);
+  const icon = L.divIcon({
+    className: "",
+    html: '<div class="map-marker"><i class="bi bi-hospital-fill"></i></div>',
+    iconSize: [36, 36], iconAnchor: [18, 36],
+  });
+  L.marker([{{ pharmacy.latitude }}, {{ pharmacy.longitude }}], { icon })
+    .addTo(map)
+    .bindPopup("<strong>{{ pharmacy.name }}</strong>").openPopup();
+</script>
+{% endblock %}

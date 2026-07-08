@@ -1,0 +1,152 @@
+/* ============================================
+   Vonjy Aina — Custom Styles
+   ============================================ */
+
+/* ---- Global ---- */
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #f8f9fc;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+main.container {
+  flex: 1;
+}
+
+/* ---- Navbar ---- */
+.navbar-brand {
+  font-size: 1.3rem;
+  letter-spacing: .5px;
+}
+
+/* ---- Hero Section ---- */
+.hero-section {
+  background: linear-gradient(135deg, #1565c0 0%, #0288d1 50%, #26c6da 100%);
+  min-height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+/* ---- Cards ---- */
+.card {
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .1) !important;
+}
+
+/* ---- Map Markers ---- */
+.map-marker {
+  width: 36px;
+  height: 36px;
+  background: #1565c0;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,.3);
+  border: 2px solid #fff;
+}
+
+.map-marker i {
+  transform: rotate(45deg);
+  color: #fff;
+  font-size: .9rem;
+}
+
+.map-marker--green {
+  background: #2e7d32;
+}
+
+.user-marker {
+  width: 32px;
+  height: 32px;
+  background: #e53935;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,.3);
+  border: 2px solid #fff;
+}
+
+.user-marker i {
+  color: #fff;
+  font-size: .9rem;
+}
+
+/* ---- Leaflet popup tweaks ---- */
+.leaflet-popup-content-wrapper {
+  border-radius: 12px !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,.15) !important;
+}
+
+.leaflet-popup-content {
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+/* ---- Tables ---- */
+.table thead th {
+  font-weight: 600;
+  font-size: .875rem;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+/* ---- Badges ---- */
+.badge {
+  font-size: .75rem;
+  font-weight: 500;
+}
+
+/* ---- Distance badge ---- */
+.distance-badge {
+  font-size: .75rem;
+}
+
+/* ---- Pharmacy / stock cards hover ---- */
+.pharmacy-card,
+.stock-card {
+  cursor: pointer;
+  transition: border-color .15s ease, transform .15s ease;
+}
+
+.pharmacy-card:hover,
+.stock-card:hover {
+  border-color: #1565c0 !important;
+}
+
+/* ---- Footer ---- */
+footer {
+  margin-top: auto;
+}
+
+/* ---- Responsive map heights ---- */
+@media (max-width: 768px) {
+  #pharmacies-map,
+  #home-map {
+    height: 320px !important;
+  }
+}

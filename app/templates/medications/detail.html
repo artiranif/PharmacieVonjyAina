@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ medication.name }}{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('medications.list_medications') }}" class="btn btn-outline-secondary btn-sm rounded-pill mb-4">
+  <i class="bi bi-arrow-left me-1"></i>Retour
+</a>
+
+<div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div>
+      <h3 class="fw-bold mb-1">{{ medication.name }}</h3>
+      <span class="badge bg-secondary me-2">{{ medication.category or '—' }}</span>
+      {% if medication.requires_prescription %}
+      <span class="badge bg-warning text-dark"><i class="bi bi-file-medical me-1"></i>Ordonnance requise</span>
+      {% else %}
+      <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Sans ordonnance</span>
+      {% endif %}
+    </div>
+  </div>
+  {% if medication.description %}
+  <p class="text-muted mt-3 mb-0">{{ medication.description }}</p>
+  {% endif %}
+</div>
+
+<!-- Pharmacies with this medication in stock -->
+<h5 class="fw-bold mb-3">
+  <i class="bi bi-hospital text-primary me-2"></i>
+  Pharmacies où ce médicament est disponible
+  <span class="badge bg-primary ms-2">{{ stock | length }}</span>
+</h5>
+
+{% if stock %}
+<div class="row g-3 mb-4">
+  {% for item in stock %}
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 h-100 stock-card"
+         data-lat="{{ item.pharmacy.latitude }}" data-lng="{{ item.pharmacy.longitude }}">
+      <div class="card-body">
+        <h6 class="fw-bold mb-1">{{ item.pharmacy.name }}</h6>
+        <p class="text-muted small mb-1"><i class="bi bi-geo-alt me-1"></i>{{ item.pharmacy.address }}</p>
+        {% if item.pharmacy.phone %}
+        <p class="text-muted small mb-1"><i class="bi bi-telephone me-1"></i>{{ item.pharmacy.phone }}</p>
+        {% endif %}
+        <p class="fw-semibold text-success mb-2">{{ item.price | int }} Ar</p>
+        <a href="{{ url_for('pharmacies.detail', pharmacy_id=item.pharmacy.id) }}"
+           class="btn btn-sm btn-outline-primary rounded-pill">Voir la pharmacie</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Map showing pharmacies for this medication -->
+<h6 class="fw-bold mb-2"><i class="bi bi-map me-2 text-primary"></i>Localisation sur la carte</h6>
+<div id="med-map" class="rounded-4 shadow" style="height:380px;"></div>
+{% else %}
+<div class="alert alert-warning rounded-4">
+  <i class="bi bi-exclamation-triangle me-2"></i>
+  Ce médicament n'est actuellement disponible dans aucune pharmacie partenaire.
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if stock %}
+<script>
+  const coords = [
+    {% for item in stock %}
+    { lat: {{ item.pharmacy.latitude }}, lng: {{ item.pharmacy.longitude }},
+      name: "{{ item.pharmacy.name | e }}", price: "{{ item.price | int }} Ar",
+      id: {{ item.pharmacy.id }} },
+    {% endfor %}
+  ];
+
+  const center = coords.length
+    ? [coords[0].lat, coords[0].lng]
+    : [-18.9137, 47.5361];
+
+  const map = L.map("med-map").setView(center, 13);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; OpenStreetMap', maxZoom: 19
+  }).addTo(map);
+
+  const icon = L.divIcon({
+    className: "",
+    html: '<div class="map-marker map-marker--green"><i class="bi bi-hospital-fill"></i></div>',
+    iconSize: [36, 36], iconAnchor: [18, 36],
+  });
+
+  const bounds = [];
+  coords.forEach(p => {
+    bounds.push([p.lat, p.lng]);
+    L.marker([p.lat, p.lng], { icon })
+      .addTo(map)
+      .bindPopup(`<strong>${p.name}</strong><br>Prix : <strong class="text-success">${p.price}</strong><br>
+        <a href="/pharmacies/${p.id}" class="btn btn-sm btn-primary mt-1">Voir</a>`);
+  });
+  if (bounds.length > 1) map.fitBounds(bounds, { padding: [30, 30] });
+
+  // Click card → pan map  
+  document.querySelectorAll(".stock-card").forEach((card, i) => {
+    card.style.cursor = "pointer";
+    card.addEventListener("click", e => {
+      if (e.target.tagName === "A") return;
+      map.flyTo([parseFloat(card.dataset.lat), parseFloat(card.dataset.lng)], 15);
+    });
+  });
+</script>
+{% endif %}
+{% endblock %}

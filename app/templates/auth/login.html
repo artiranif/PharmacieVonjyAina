@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Connexion{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5">
+    <div class="card border-0 shadow rounded-4 p-4">
+      <h3 class="fw-bold text-center mb-4">
+        <i class="bi bi-box-arrow-in-right text-primary me-2"></i>Connexion
+      </h3>
+      <form method="post" action="{{ url_for('auth.login') }}">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Email</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+            <input type="email" name="email" class="form-control" placeholder="votre@email.com" required />
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Mot de passe</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input type="password" name="password" class="form-control" placeholder="••••••••" required />
+          </div>
+        </div>
+        <div class="mb-3 form-check">
+          <input type="checkbox" name="remember" class="form-check-input" id="remember" />
+          <label class="form-check-label" for="remember">Se souvenir de moi</label>
+        </div>
+        <div class="d-grid">
+          <button type="submit" class="btn btn-primary btn-lg rounded-pill">Se connecter</button>
+        </div>
+      </form>
+      <hr />
+      <p class="text-center mb-0">
+        Pas encore de compte ?
+        <a href="{{ url_for('auth.register') }}" class="text-primary fw-semibold">S'inscrire</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Accueil{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section class="hero-section rounded-4 text-white text-center p-5 mb-5">
+  <div class="hero-overlay rounded-4"></div>
+  <div class="position-relative z-1">
+    <h1 class="display-4 fw-bold mb-3">
+      <i class="bi bi-capsule-pill me-2"></i>Vonjy Aina
+    </h1>
+    <p class="lead mb-4">Trouvez rapidement vos médicaments dans les pharmacies les plus proches de vous.</p>
+
+    <!-- Search bar -->
+    <form action="{{ url_for('medications.list_medications') }}" method="get" class="d-flex justify-content-center gap-2">
+      <div class="input-group input-group-lg" style="max-width:520px;">
+        <span class="input-group-text bg-white border-0">
+          <i class="bi bi-search text-primary"></i>
+        </span>
+        <input type="text" name="q" class="form-control border-0 shadow-none"
+               placeholder="Rechercher un médicament..." autocomplete="off" />
+        <button class="btn btn-warning fw-semibold px-4" type="submit">Rechercher</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Stats row -->
+<div class="row g-4 mb-5 text-center">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
+      <i class="bi bi-hospital-fill text-primary fs-1 mb-2"></i>
+      <h2 class="fw-bold text-primary" id="stat-pharmacies">—</h2>
+      <p class="text-muted mb-0">Pharmacies partenaires</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
+      <i class="bi bi-prescription2 text-success fs-1 mb-2"></i>
+      <h2 class="fw-bold text-success" id="stat-medications">—</h2>
+      <p class="text-muted mb-0">Médicaments référencés</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
+      <i class="bi bi-geo-alt-fill text-danger fs-1 mb-2"></i>
+      <h2 class="fw-bold text-danger">Antananarivo</h2>
+      <p class="text-muted mb-0">Zone de couverture actuelle</p>
+    </div>
+  </div>
+</div>
+
+<!-- Map section -->
+<section class="mb-5">
+  <h3 class="fw-bold mb-3"><i class="bi bi-map me-2 text-primary"></i>Carte des pharmacies</h3>
+  <div id="home-map" class="rounded-4 shadow" style="height:420px;"></div>
+  <p class="text-muted mt-2 small">
+    <i class="bi bi-info-circle me-1"></i>
+    Activez votre géolocalisation pour voir les pharmacies les plus proches.
+  </p>
+</section>
+
+<!-- CTA cards -->
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-body p-4">
+        <h5 class="fw-bold"><i class="bi bi-hospital text-primary me-2"></i>Voir toutes les pharmacies</h5>
+        <p class="text-muted">Consultez la liste complète des pharmacies, leurs horaires et leurs coordonnées.</p>
+        <a href="{{ url_for('pharmacies.list_pharmacies') }}" class="btn btn-primary rounded-pill px-4">
+          Voir les pharmacies
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-body p-4">
+        <h5 class="fw-bold"><i class="bi bi-prescription2 text-success me-2"></i>Parcourir les médicaments</h5>
+        <p class="text-muted">Recherchez un médicament et découvrez où le trouver près de chez vous.</p>
+        <a href="{{ url_for('medications.list_medications') }}" class="btn btn-success rounded-pill px-4">
+          Voir les médicaments
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Stats counters
+  fetch("{{ url_for('pharmacies.api_all') }}")
+    .then(r => r.json())
+    .then(data => { document.getElementById("stat-pharmacies").textContent = data.length; });
+
+  fetch("{{ url_for('medications.api_search') }}?q=a")
+    .then(r => r.json())
+    .then(data => { document.getElementById("stat-medications").textContent = "10+"; });
+
+  // Home map
+  const map = L.map("home-map").setView([-18.9137, 47.5361], 13);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a>',
+    maxZoom: 19,
+  }).addTo(map);
+
+  const pharmacyIcon = L.divIcon({
+    className: "",
+    html: '<div class="map-marker"><i class="bi bi-hospital-fill"></i></div>',
+    iconSize: [36, 36],
+    iconAnchor: [18, 36],
+  });
+
+  fetch("{{ url_for('pharmacies.api_all') }}")
+    .then(r => r.json())
+    .then(pharmacies => {
+      pharmacies.forEach(p => {
+        const marker = L.marker([p.latitude, p.longitude], { icon: pharmacyIcon }).addTo(map);
+        marker.bindPopup(`
+          <strong>${p.name}</strong><br>
+          <small>${p.address}</small><br>
+          <small class="text-muted">${p.opening_hours || ""}</small><br>
+          <a href="/pharmacies/${p.id}" class="btn btn-sm btn-primary mt-1">Voir le stock</a>
+        `);
+      });
+    });
+
+  // Geolocation
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      const { latitude, longitude } = pos.coords;
+      map.setView([latitude, longitude], 14);
+      const userIcon = L.divIcon({
+        className: "",
+        html: '<div class="user-marker"><i class="bi bi-person-fill"></i></div>',
+        iconSize: [32, 32],
+        iconAnchor: [16, 32],
+      });
+      L.marker([latitude, longitude], { icon: userIcon })
+        .addTo(map)
+        .bindPopup("Vous êtes ici").openPopup();
+    });
+  }
+</script>
+{% endblock %}

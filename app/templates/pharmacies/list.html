@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Pharmacies{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2 class="fw-bold mb-0"><i class="bi bi-hospital text-primary me-2"></i>Pharmacies</h2>
+  <button class="btn btn-outline-primary rounded-pill" id="btn-locate">
+    <i class="bi bi-geo-alt me-1"></i>Près de moi
+  </button>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- List -->
+  <div class="col-lg-5">
+    <div id="pharmacy-list" class="d-flex flex-column gap-3">
+      {% for p in pharmacies %}
+      <div class="card border-0 shadow-sm rounded-4 pharmacy-card" data-id="{{ p.id }}"
+           data-lat="{{ p.latitude }}" data-lng="{{ p.longitude }}">
+        <div class="card-body">
+          <h6 class="fw-bold mb-1">{{ p.name }}</h6>
+          <p class="text-muted mb-1 small"><i class="bi bi-geo-alt me-1"></i>{{ p.address }}</p>
+          {% if p.phone %}
+          <p class="text-muted mb-1 small"><i class="bi bi-telephone me-1"></i>{{ p.phone }}</p>
+          {% endif %}
+          {% if p.opening_hours %}
+          <p class="text-muted mb-2 small"><i class="bi bi-clock me-1"></i>{{ p.opening_hours }}</p>
+          {% endif %}
+          <a href="{{ url_for('pharmacies.detail', pharmacy_id=p.id) }}"
+             class="btn btn-sm btn-primary rounded-pill">Voir le stock</a>
+          <span class="badge bg-light text-muted ms-2 distance-badge" id="dist-{{ p.id }}"></span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <!-- Map -->
+  <div class="col-lg-7">
+    <div id="pharmacies-map" class="rounded-4 shadow sticky-top" style="height:540px; top:80px;"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const map = L.map("pharmacies-map").setView([-18.9137, 47.5361], 13);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
+  }).addTo(map);
+
+  const pharmacyIcon = L.divIcon({
+    className: "",
+    html: '<div class="map-marker"><i class="bi bi-hospital-fill"></i></div>',
+    iconSize: [36, 36], iconAnchor: [18, 36],
+  });
+
+  const markers = {};
+  fetch("{{ url_for('pharmacies.api_all') }}")
+    .then(r => r.json())
+    .then(list => {
+      list.forEach(p => {
+        const m = L.marker([p.latitude, p.longitude], { icon: pharmacyIcon }).addTo(map);
+        m.bindPopup(`<strong>${p.name}</strong><br><small>${p.address}</small><br>
+          <a href="/pharmacies/${p.id}" class="btn btn-sm btn-primary mt-1">Voir le stock</a>`);
+        markers[p.id] = m;
+      });
+    });
+
+  // Click card → pan map
+  document.querySelectorAll(".pharmacy-card").forEach(card => {
+    card.addEventListener("click", e => {
+      if (e.target.tagName === "A") return;
+      const id = card.dataset.id;
+      const lat = parseFloat(card.dataset.lat);
+      const lng = parseFloat(card.dataset.lng);
+      map.flyTo([lat, lng], 15);
+      markers[id]?.openPopup();
+    });
+  });
+
+  // Locate
+  document.getElementById("btn-locate").addEventListener("click", () => {
+    if (!navigator.geolocation) return alert("Géolocalisation non disponible.");
+    navigator.geolocation.getCurrentPosition(pos => {
+      const { latitude, longitude } = pos.coords;
+      map.flyTo([latitude, longitude], 14);
+      fetch(`{{ url_for('pharmacies.api_nearby') }}?lat=${latitude}&lng=${longitude}`)
+        .then(r => r.json())
+        .then(list => {
+          list.forEach(p => {
+            const el = document.getElementById(`dist-${p.id}`);
+            if (el) el.textContent = `${p.distance_km} km`;
+          });
+          // Sort cards by distance
+          const container = document.getElementById("pharmacy-list");
+          const cards = [...container.children];
+          const order = list.map(p => String(p.id));
+          cards.sort((a, b) => order.indexOf(a.dataset.id) - order.indexOf(b.dataset.id));
+          cards.forEach(c => container.appendChild(c));
+        });
+    }, () => alert("Impossible d'obtenir votre position."));
+  });
+</script>
+{% endblock %}
